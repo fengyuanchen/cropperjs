@@ -214,7 +214,7 @@
 
 ### 圆角
 
-设置 `border-radius` 属性可为选区添加圆角，支持 CSS `border-radius` 语法，同时也会应用到 `$toCanvas()` 生成的 canvas。
+设置 `border-radius` 属性可为选区添加圆角，支持 CSS `border-radius` 语法，同时也会应用到 `$toCanvas()` 生成的 canvas。传入 `{ borderRadius: '' }` 可改为导出完整的矩形，或传入 CSS `border-radius` 值以仅覆盖本次导出的圆角。
 
 :::live-demo
 
@@ -474,6 +474,10 @@
       - `height`：
         - 类型：`number`
         - 画布的高度。
+      - `borderRadius`：
+        - 类型：`string`
+        - 生成画布的圆角，默认使用选区的 `border-radius`。
+        - 设为空字符串可导出完整的矩形，或设为 CSS `border-radius` 值（如 `'10px'`）以仅覆盖本次导出的圆角。
       - `beforeDraw`：
         - 类型：`Function`
         - 在将图像绘制到画布上之前调用的函数。

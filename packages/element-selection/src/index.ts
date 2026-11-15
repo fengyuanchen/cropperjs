@@ -30,6 +30,7 @@ import {
   isNumber,
   isPlainObject,
   isPositiveNumber,
+  isString,
   off,
   on,
 } from '@cropper/utils';
@@ -1334,12 +1335,15 @@ export default class CropperSelection extends CropperElement {
    * @param {object} [options] The available options.
    * @param {number} [options.width] The width of the canvas.
    * @param {number} [options.height] The height of the canvas.
+   * @param {string} [options.borderRadius] The border radius of the canvas. Defaults to the selection's.
+   * Set it to an empty string to export the full rectangle.
    * @param {Function} [options.beforeDraw] The function called before drawing the image onto the canvas.
    * @returns {Promise} Returns a promise that resolves to the generated canvas element.
    */
   $toCanvas(options?: {
     width?: number;
     height?: number;
+    borderRadius?: string;
     beforeDraw?: (context: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => void;
   }): Promise<HTMLCanvasElement> {
     return new Promise<HTMLCanvasElement>((resolve, reject) => {
@@ -1410,7 +1414,13 @@ export default class CropperSelection extends CropperElement {
 
           context.save();
 
-          const radii = resolveBorderRadius(this.borderRadius, width, height, scale);
+          let { borderRadius } = this;
+
+          if (isPlainObject(options) && isString(options.borderRadius)) {
+            ({ borderRadius } = options);
+          }
+
+          const radii = resolveBorderRadius(borderRadius, width, height, scale);
 
           if (radii.some(([rx, ry]) => rx > 0 && ry > 0)) {
             const [[tlx, tly], [trx, tryy], [brx, bry], [blx, bly]] = radii;

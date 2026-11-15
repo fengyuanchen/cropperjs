@@ -1437,6 +1437,91 @@ describe('CropperSelection', () => {
     });
 
     describe('$toCanvas', () => {
+      /**
+       * Creates a mock 2D rendering context.
+       * @returns {object} The mock context.
+       */
+      function createCanvasContext() {
+        return {
+          fillRect: jest.fn(),
+          save: jest.fn(),
+          beginPath: jest.fn(),
+          moveTo: jest.fn(),
+          lineTo: jest.fn(),
+          ellipse: jest.fn(),
+          closePath: jest.fn(),
+          clip: jest.fn(),
+          translate: jest.fn(),
+          transform: jest.fn(),
+          drawImage: jest.fn(),
+          restore: jest.fn(),
+        };
+      }
+
+      /**
+       * Creates a connected selection with an image for canvas export.
+       * @returns {CropperSelection} The selection element.
+       */
+      function createSelectionForCanvasExport(): CropperSelection {
+        const element = new CropperSelection();
+        const image = document.createElement('img');
+
+        element.width = 100;
+        element.height = 100;
+        Object.defineProperty(image, 'naturalWidth', { configurable: true, value: 100 });
+        Object.defineProperty(image, 'naturalHeight', { configurable: true, value: 100 });
+        (image as any).$ready = () => Promise.resolve(image);
+        (image as any).$getTransform = () => [1, 0, 0, 1, 0, 0];
+        (element as any).$canvas = document.createElement('div');
+        (element as any).$image = image;
+        document.body.appendChild(element);
+
+        return element;
+      }
+
+      it('should clip the canvas to the border radius by default', async () => {
+        const context = createCanvasContext();
+        const getContext = jest.spyOn(HTMLCanvasElement.prototype, 'getContext')
+          .mockReturnValue(context as unknown as CanvasRenderingContext2D);
+        const element = createSelectionForCanvasExport();
+
+        element.borderRadius = '50%';
+        await element.$toCanvas();
+
+        expect(context.clip).toHaveBeenCalled();
+        getContext.mockRestore();
+        document.body.removeChild(element);
+      });
+
+      it('should not clip the canvas when `borderRadius` is an empty string', async () => {
+        const context = createCanvasContext();
+        const getContext = jest.spyOn(HTMLCanvasElement.prototype, 'getContext')
+          .mockReturnValue(context as unknown as CanvasRenderingContext2D);
+        const element = createSelectionForCanvasExport();
+
+        element.borderRadius = '50%';
+        await element.$toCanvas({ borderRadius: '' });
+
+        expect(context.clip).not.toHaveBeenCalled();
+        expect(element.borderRadius).toBe('50%');
+        getContext.mockRestore();
+        document.body.removeChild(element);
+      });
+
+      it('should override the border radius with the `borderRadius` option', async () => {
+        const context = createCanvasContext();
+        const getContext = jest.spyOn(HTMLCanvasElement.prototype, 'getContext')
+          .mockReturnValue(context as unknown as CanvasRenderingContext2D);
+        const element = createSelectionForCanvasExport();
+
+        await element.$toCanvas({ borderRadius: '50%' });
+
+        expect(context.clip).toHaveBeenCalled();
+        expect(element.borderRadius).toBe('');
+        getContext.mockRestore();
+        document.body.removeChild(element);
+      });
+
       it('should return a promise that resolves the generated canvas element', (done) => {
         const element = new CropperSelection();
 
