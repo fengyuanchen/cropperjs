@@ -10,6 +10,11 @@ export default `
   user-select: none;
 }
 
+:host(:focus-visible) {
+  outline: 2px solid var(--theme-color);
+  outline-offset: -2px;
+}
+
 :host([background]) {
   background-color: #fff;
   background-image: repeating-linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%, #ccc), repeating-linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%, #ccc);

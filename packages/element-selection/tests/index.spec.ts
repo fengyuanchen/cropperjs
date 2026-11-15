@@ -241,6 +241,8 @@ describe('CropperSelection', () => {
         selection.height = 50;
         canvas.appendChild(selection);
         document.body.appendChild(canvas);
+        canvas.tabIndex = 0;
+        canvas.focus();
         await new Promise((resolve) => {
           setTimeout(resolve, 0);
         });
@@ -248,24 +250,200 @@ describe('CropperSelection', () => {
         return { canvas, selection };
       };
 
-      it('should remove the active selection with Delete', async () => {
-        const { canvas, selection } = await createKeyboardSelection();
+      const createCanvas = async (selections: CropperSelection[]) => {
+        const canvas = new CropperCanvas();
 
-        document.dispatchEvent(new KeyboardEvent(EVENT_KEYDOWN, { key: 'Delete' }));
+        selections.forEach((selection) => {
+          canvas.appendChild(selection);
+        });
+        document.body.appendChild(canvas);
+        await new Promise((resolve) => {
+          setTimeout(resolve, 0);
+        });
 
-        expect(selection.hidden).toBe(true);
+        return canvas;
+      };
+
+      it('should make the canvas focusable when keyboard is enabled', async () => {
+        const selection = new CropperSelection();
+
+        selection.setAttribute('keyboard', '');
+        const canvas = await createCanvas([selection]);
+
+        expect(canvas.getAttribute('tabindex')).toBe('0');
         document.body.removeChild(canvas);
       });
 
-      it('should remove the active selection with Command + Backspace', async () => {
+      it('should make the canvas focusable when keyboard is enabled later', async () => {
+        const selection = new CropperSelection();
+        const canvas = await createCanvas([selection]);
+
+        expect(canvas.hasAttribute('tabindex')).toBe(false);
+        selection.keyboard = true;
+        await new Promise((resolve) => {
+          setTimeout(resolve, 0);
+        });
+        expect(canvas.getAttribute('tabindex')).toBe('0');
+        document.body.removeChild(canvas);
+      });
+
+      it('should remove the tabindex when keyboard is disabled', async () => {
+        const selection = new CropperSelection();
+
+        selection.keyboard = true;
+        const canvas = await createCanvas([selection]);
+
+        selection.keyboard = false;
+        await new Promise((resolve) => {
+          setTimeout(resolve, 0);
+        });
+        expect(canvas.hasAttribute('tabindex')).toBe(false);
+        document.body.removeChild(canvas);
+      });
+
+      it('should keep the tabindex while another keyboard selection exists', async () => {
+        const selection = new CropperSelection();
+        const otherSelection = new CropperSelection();
+
+        selection.keyboard = true;
+        selection.multiple = true;
+        otherSelection.keyboard = true;
+        otherSelection.multiple = true;
+        const canvas = await createCanvas([selection, otherSelection]);
+
+        expect(canvas.getAttribute('tabindex')).toBe('0');
+        selection.keyboard = false;
+        await new Promise((resolve) => {
+          setTimeout(resolve, 0);
+        });
+        expect(canvas.getAttribute('tabindex')).toBe('0');
+        otherSelection.keyboard = false;
+        await new Promise((resolve) => {
+          setTimeout(resolve, 0);
+        });
+        expect(canvas.hasAttribute('tabindex')).toBe(false);
+        document.body.removeChild(canvas);
+      });
+
+      it('should not override the tabindex set by the user', async () => {
+        const selection = new CropperSelection();
+        const canvas = new CropperCanvas();
+
+        canvas.setAttribute('tabindex', '-1');
+        canvas.appendChild(selection);
+        document.body.appendChild(canvas);
+        selection.keyboard = true;
+        await new Promise((resolve) => {
+          setTimeout(resolve, 0);
+        });
+        expect(canvas.getAttribute('tabindex')).toBe('-1');
+        selection.keyboard = false;
+        await new Promise((resolve) => {
+          setTimeout(resolve, 0);
+        });
+        expect(canvas.getAttribute('tabindex')).toBe('-1');
+        document.body.removeChild(canvas);
+      });
+
+      it('should remove the tabindex when the keyboard selection is disconnected', async () => {
+        const selection = new CropperSelection();
+
+        selection.keyboard = true;
+        const canvas = await createCanvas([selection]);
+
+        expect(canvas.getAttribute('tabindex')).toBe('0');
+        canvas.removeChild(selection);
+        expect(canvas.hasAttribute('tabindex')).toBe(false);
+        document.body.removeChild(canvas);
+      });
+
+      it('should not remove the selection with Delete when multiple is disabled', async () => {
+        const { canvas, selection } = await createKeyboardSelection();
+
+        document.dispatchEvent(new KeyboardEvent(EVENT_KEYDOWN, {
+          key: 'Delete',
+          cancelable: true,
+        }));
+
+        expect(selection.hidden).toBe(false);
+        expect(selection.width).toBe(100);
+        document.body.removeChild(canvas);
+      });
+
+      it('should not remove the selection with Command + Backspace when multiple is disabled', async () => {
         const { canvas, selection } = await createKeyboardSelection();
 
         document.dispatchEvent(new KeyboardEvent(EVENT_KEYDOWN, {
           key: 'Backspace',
           metaKey: true,
+          cancelable: true,
         }));
 
-        expect(selection.hidden).toBe(true);
+        expect(selection.hidden).toBe(false);
+        expect(selection.width).toBe(100);
+        document.body.removeChild(canvas);
+      });
+
+      it('should remove the active selection with Delete when multiple is enabled', async () => {
+        const { canvas, selection } = await createKeyboardSelection();
+
+        selection.multiple = true;
+
+        const otherSelection = new CropperSelection();
+
+        otherSelection.keyboard = true;
+        otherSelection.multiple = true;
+        otherSelection.x = 20;
+        otherSelection.y = 30;
+        otherSelection.width = 40;
+        otherSelection.height = 30;
+        canvas.appendChild(otherSelection);
+        await new Promise((resolve) => {
+          setTimeout(resolve, 0);
+        });
+
+        document.dispatchEvent(new KeyboardEvent(EVENT_KEYDOWN, { key: 'Delete' }));
+
+        expect(canvas.contains(otherSelection)).toBe(false);
+        expect(selection.active).toBe(true);
+        document.body.removeChild(canvas);
+      });
+
+      it('should ignore keys when focus is outside the canvas', async () => {
+        const { canvas, selection } = await createKeyboardSelection();
+        const button = document.createElement('button');
+
+        document.body.appendChild(button);
+        button.focus();
+        const event = new KeyboardEvent(EVENT_KEYDOWN, {
+          key: 'Delete',
+          cancelable: true,
+        });
+        document.dispatchEvent(event);
+
+        expect(selection.y).toBe(20);
+        expect(selection.hidden).toBe(false);
+        expect(event.defaultPrevented).toBe(false);
+        document.body.removeChild(button);
+        document.body.removeChild(canvas);
+      });
+
+      it('should not prevent select navigation when focus is outside the canvas', async () => {
+        const { canvas, selection } = await createKeyboardSelection();
+        const select = document.createElement('select');
+
+        select.innerHTML = '<option>One</option><option>Two</option>';
+        document.body.appendChild(select);
+        select.focus();
+        const event = new KeyboardEvent(EVENT_KEYDOWN, {
+          key: 'ArrowDown',
+          cancelable: true,
+        });
+        document.dispatchEvent(event);
+
+        expect(selection.y).toBe(20);
+        expect(event.defaultPrevented).toBe(false);
+        document.body.removeChild(select);
         document.body.removeChild(canvas);
       });
 

@@ -317,6 +317,46 @@ describe('CropperCanvas', () => {
       });
     });
 
+    describe('focus', () => {
+      it('should focus the element on pointer down when it is focusable', () => {
+        const element = new CropperCanvas();
+
+        element.setAttribute('tabindex', '0');
+        document.body.appendChild(element);
+        element.dispatchEvent(new PointerEvent(EVENT_POINTER_DOWN, pointerEventOptions));
+
+        expect(document.activeElement).toBe(element);
+        document.body.removeChild(element);
+      });
+
+      it('should not focus the element on pointer down when it is not focusable', () => {
+        const element = new CropperCanvas();
+
+        document.body.appendChild(element);
+        element.dispatchEvent(new PointerEvent(EVENT_POINTER_DOWN, pointerEventOptions));
+
+        expect(document.activeElement).not.toBe(element);
+        document.body.removeChild(element);
+      });
+
+      it('should not steal focus from a child element', () => {
+        const element = new CropperCanvas();
+        const child = document.createElement('button');
+
+        element.setAttribute('tabindex', '0');
+        element.appendChild(child);
+        document.body.appendChild(element);
+        child.focus();
+        child.dispatchEvent(new MouseEvent(EVENT_POINTER_DOWN, {
+          bubbles: true,
+          cancelable: true,
+        }));
+
+        expect(document.activeElement).toBe(child);
+        document.body.removeChild(element);
+      });
+    });
+
     describe(EVENT_ACTION_MOVE, () => {
       it('should trigger the `actionmove` event', (done) => {
         const element = new CropperCanvas();

@@ -280,7 +280,8 @@ Inherits properties from its parent, [`CropperElement`](cropper-element.html), a
 
 The supported keyboard keys:
 
-- `Delete` or `Command + Backspace`: Removes the active selection.
+- Keyboard controls work only while focus is within the canvas. Enabling this property makes the canvas focusable with `tabindex="0"` automatically; a `tabindex` value set by the author is preserved.
+- `Delete` or `Command + Backspace`: Removes the active selection when `multiple` is enabled.
 - `ArrowLeft`: Moves the active selection to the left by 1 pixel.
 - `ArrowRight`: Moves the active selection to the right by 1 pixel.
 - `ArrowUp`: Moves the active selection to the top by 1 pixel.

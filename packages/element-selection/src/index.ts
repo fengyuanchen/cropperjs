@@ -37,6 +37,7 @@ import style from './style';
 
 const canvasCache = new WeakMap();
 const imageCache = new WeakMap();
+const autoTabIndexCanvases = new WeakSet<CropperCanvas>();
 
 type Radius = [number, number];
 
@@ -297,6 +298,8 @@ export default class CropperSelection extends CropperElement {
               off(this.ownerDocument, EVENT_KEYDOWN, this.$onDocumentKeyDown);
               this.$onDocumentKeyDown = null;
             }
+
+            this.$updateCanvasTabIndex();
           }
         });
         break;
@@ -351,6 +354,7 @@ export default class CropperSelection extends CropperElement {
 
     if ($canvas) {
       this.$canvas = $canvas;
+      this.$updateCanvasTabIndex();
 
       const $image: CropperImage | null = $canvas.querySelector(
         this.$getTagNameOf(CROPPER_IMAGE),
@@ -399,6 +403,8 @@ export default class CropperSelection extends CropperElement {
         off($canvas, EVENT_ACTION, this.$onCanvasAction);
         this.$onCanvasAction = null;
       }
+
+      this.$updateCanvasTabIndex();
     }
 
     super.disconnectedCallback();
@@ -513,6 +519,31 @@ export default class CropperSelection extends CropperElement {
     }
 
     return newSelection;
+  }
+
+  protected $updateCanvasTabIndex(): void {
+    const { $canvas } = this;
+
+    if (!$canvas) {
+      return;
+    }
+
+    const hasKeyboardSelection = Array.from($canvas.querySelectorAll<CropperSelection>(
+      this.$getTagNameOf(CROPPER_SELECTION),
+    )).some((selection) => selection.keyboard || selection.hasAttribute('keyboard'));
+
+    if (hasKeyboardSelection) {
+      if (!$canvas.hasAttribute('tabindex')) {
+        $canvas.setAttribute('tabindex', '0');
+        autoTabIndexCanvases.add($canvas);
+      }
+    } else if (autoTabIndexCanvases.has($canvas)) {
+      if ($canvas.getAttribute('tabindex') === '0') {
+        $canvas.removeAttribute('tabindex');
+      }
+
+      autoTabIndexCanvases.delete($canvas);
+    }
   }
 
   protected $removeSelection(selection: CropperSelection = this): void {
@@ -745,20 +776,23 @@ export default class CropperSelection extends CropperElement {
   }
 
   protected $handleKeyDown(event: Event): void {
+    const { activeElement } = this.ownerDocument;
+    const { $canvas } = this;
+
     if (
       event.defaultPrevented
       || this.hidden
       || !this.keyboard
       || (this.multiple && !this.active)
+      || !$canvas
+      || !$canvas.contains(activeElement)
     ) {
       return;
     }
 
-    const { activeElement } = document;
-
     // Disable keyboard control when input something
     if (activeElement && (
-      ['INPUT', 'TEXTAREA'].includes(activeElement.tagName)
+      ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON', 'OPTION'].includes(activeElement.tagName)
       || ['true', 'plaintext-only'].includes((activeElement as HTMLElement).contentEditable)
     )) {
       return;
@@ -766,15 +800,17 @@ export default class CropperSelection extends CropperElement {
 
     switch ((event as KeyboardEvent).key) {
       case 'Backspace':
-        if ((event as KeyboardEvent).metaKey) {
+        if ((event as KeyboardEvent).metaKey && this.multiple) {
           event.preventDefault();
           this.$removeSelection();
         }
         break;
 
       case 'Delete':
-        event.preventDefault();
-        this.$removeSelection();
+        if (this.multiple) {
+          event.preventDefault();
+          this.$removeSelection();
+        }
         break;
 
       // Move to the left

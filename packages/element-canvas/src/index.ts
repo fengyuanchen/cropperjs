@@ -226,6 +226,13 @@ export default class CropperCanvas extends CropperElement {
       return;
     }
 
+    const { activeElement } = this.ownerDocument;
+
+    // Restore the default focus behavior, which is prevented below
+    if (this.hasAttribute('tabindex') && !this.contains(activeElement)) {
+      this.focus({ preventScroll: true });
+    }
+
     this.$addPointers(event);
 
     const { $pointers } = this;

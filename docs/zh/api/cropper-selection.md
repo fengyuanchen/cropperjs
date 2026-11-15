@@ -280,7 +280,8 @@
 
 支持的键盘键：
 
-- `Delete` 或 `Command + Backspace`：删除活动选区。
+- 仅当焦点位于画布内时，键盘控制才会生效。启用此属性时会自动为画布添加 `tabindex="0"` 使其可获得焦点；作者自行设置的 `tabindex` 不会被覆盖。
+- `Delete` 或 `Command + Backspace`：仅在启用 `multiple` 时删除活动选区。
 - `ArrowLeft`：将活动选区向左移动 1 个像素。
 - `ArrowRight`：将活动选区向右移动 1 个像素。
 - `ArrowUp`：将活动选区向上移动 1 个像素。
