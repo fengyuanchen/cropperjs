@@ -272,11 +272,13 @@ class Cropper {
     this.sizingImage = sizingImage;
 
     sizingImage.onload = () => {
-      done(sizingImage.width, sizingImage.height);
+      const { width, height } = sizingImage;
 
       if (!isIOSWebKit) {
         body.removeChild(sizingImage);
       }
+
+      done(width, height);
     };
 
     sizingImage.src = image.src;
