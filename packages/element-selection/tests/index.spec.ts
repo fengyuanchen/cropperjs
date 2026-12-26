@@ -1,4 +1,5 @@
 import {
+  ACTION_MOVE,
   ACTION_RESIZE_EAST,
   ACTION_RESIZE_NORTH,
   ACTION_RESIZE_NORTHEAST,
@@ -1391,6 +1392,50 @@ describe('CropperSelection', () => {
           element.$clear();
           expect(element.hidden).toBe(true);
           document.body.removeChild(parent);
+        });
+
+        it.each([
+          [ACTION_MOVE, 250, 5, [150, 15, 50, 40], {}],
+          [ACTION_MOVE, -250, -250, [0, 0, 50, 40], {}],
+          [ACTION_MOVE, 250, 5, [140, 15, 50, 40], { 'min-inset': '5%' }],
+          [ACTION_MOVE, 250, 0, [40, 10, 50, 40], { 'max-inset': 'auto auto auto 40px' }],
+          [ACTION_RESIZE_EAST, 250, 0, [10, 10, 190, 40], {}],
+          [ACTION_RESIZE_NORTHWEST, -250, -250, [0, 0, 60, 50], {}],
+          [ACTION_RESIZE_SOUTHEAST, 250, 5, [10, 10, 190, 45], {}],
+          [ACTION_RESIZE_EAST, -250, 0, [0, 10, 10, 40], {}],
+          [ACTION_RESIZE_SOUTHEAST, 250, 250, [10, 10, 113, 90], { 'aspect-ratio': '1.25' }],
+          [ACTION_RESIZE_EAST, 250, 0, [0, 10, 70, 40], { 'resize-around-center': '' }],
+        ] as const)('should limit a fast %s drag (%i, %i) to %j', (action, endX, endY, expected, attributes) => {
+          const { parent, element } = setup({
+            'min-inset': '0',
+            movable: '',
+            resizable: '',
+            ...attributes,
+          });
+          const relatedEvent = { target: element, pageX: 0, pageY: 0 };
+
+          element.$change(10, 10, 50, 40);
+          (element as any).$handleActionStart({ detail: { action, relatedEvent } });
+          (element as any).$handleAction({
+            currentTarget: parent,
+            detail: {
+              action, relatedEvent, startX: 0, startY: 0, endX, endY,
+            },
+          });
+
+          document.body.removeChild(parent);
+          expect([element.x, element.y, element.width, element.height]).toEqual(expected);
+        });
+
+        it('should still reject out-of-bounds moves and resizes outside a drag', () => {
+          const { parent, element } = setup({ 'min-inset': '0', movable: '', resizable: '' });
+
+          element.$change(10, 10, 50, 40);
+          element.$move(250, 0);
+          element.$resize(ACTION_RESIZE_EAST, 250, 0);
+          document.body.removeChild(parent);
+          expect(element.x).toBe(10);
+          expect(element.width).toBe(50);
         });
 
         it('should slide along the limit when only one axis breaks it', () => {
