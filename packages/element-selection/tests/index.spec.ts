@@ -1405,7 +1405,16 @@ describe('CropperSelection', () => {
           [ACTION_RESIZE_EAST, -250, 0, [0, 10, 10, 40], {}],
           [ACTION_RESIZE_SOUTHEAST, 250, 250, [10, 10, 113, 90], { 'aspect-ratio': '1.25' }],
           [ACTION_RESIZE_EAST, 250, 0, [0, 10, 70, 40], { 'resize-around-center': '' }],
-        ] as const)('should limit a fast %s drag (%i, %i) to %j', (action, endX, endY, expected, attributes) => {
+          [ACTION_RESIZE_WEST, -250, 0, [102, 22, 98, 78], { 'aspect-ratio': '1.25' }, [150, 41, 50, 40]],
+          [ACTION_RESIZE_NORTH, 0, -250, [0, 47, 84, 53], { 'aspect-ratio': '1.6' }, [10, 60, 64, 40]],
+        ] as const)('should limit a fast %s drag (%i, %i) to %j', (
+          action,
+          endX,
+          endY,
+          expected,
+          attributes,
+          initial: readonly [number, number, number, number] = [10, 10, 50, 40],
+        ) => {
           const { parent, element } = setup({
             'min-inset': '0',
             movable: '',
@@ -1414,7 +1423,7 @@ describe('CropperSelection', () => {
           });
           const relatedEvent = { target: element, pageX: 0, pageY: 0 };
 
-          element.$change(10, 10, 50, 40);
+          element.$change(...initial);
           (element as any).$handleActionStart({ detail: { action, relatedEvent } });
           (element as any).$handleAction({
             currentTarget: parent,

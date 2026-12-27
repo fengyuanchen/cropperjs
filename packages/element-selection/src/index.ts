@@ -1227,8 +1227,10 @@ export default class CropperSelection extends CropperElement {
         height = Math.max(minHeight, Math.min(height, maxHeight));
       }
 
-      x = anchorX - width * originX;
-      y = anchorY - height * originY;
+      // Use the size that $change will round to, so a half-pixel position
+      // and size cannot both round up and move the opposite edge.
+      x = anchorX - (this.precise ? width : Math.round(width)) * originX;
+      y = anchorY - (this.precise ? height : Math.round(height)) * originY;
     }
 
     const previousChangingAroundCenter = this.$changingAroundCenter;
