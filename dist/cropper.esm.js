@@ -1,11 +1,11 @@
 /*!
- * Cropper.js v1.7.0
+ * Cropper.js v1.7.1
  * https://fengyuanchen.github.io/cropperjs
  *
  * Copyright 2015-present Chen Fengyuan
  * Released under the MIT license
  *
- * Date: 2026-10-07T07:21:57.525Z
+ * Date: 2026-12-27T09:07:32.842Z
  */
 
 function _arrayLikeToArray(r, a) {
@@ -3408,10 +3408,12 @@ var Cropper = /*#__PURE__*/function () {
       var body = document.body || document.documentElement;
       this.sizingImage = sizingImage;
       sizingImage.onload = function () {
-        done(sizingImage.width, sizingImage.height);
+        var width = sizingImage.width,
+          height = sizingImage.height;
         if (!isIOSWebKit) {
           body.removeChild(sizingImage);
         }
+        done(width, height);
       };
       sizingImage.src = image.src;
 

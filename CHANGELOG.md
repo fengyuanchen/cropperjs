@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.1 (Dec 27, 2026)
+
+- Fit the mobile crop area to the viewport (#1312, #1313).
+
 ## 1.7.0 (Oct 7, 2026)
 
 - Add the `Cropper.create` static method for creating a new `Cropper` instance without the `new` operator.

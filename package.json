@@ -1,7 +1,7 @@
 {
   "name": "cropperjs",
   "description": "JavaScript image cropper.",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "main": "dist/cropper.common.js",
   "module": "dist/cropper.esm.js",
   "browser": "dist/cropper.js",
@@ -100,6 +100,11 @@
     "stylelint-config-standard": "^22.0.0",
     "stylelint-order": "^4.1.0",
     "uglify-js": "^3.19.3"
+  },
+  "overrides": {
+    "@puppeteer/browsers": {
+      "yargs": "16.2.2"
+    }
   },
   "publishConfig": {
     "tag": "latest-1"
