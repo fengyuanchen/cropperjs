@@ -25,6 +25,7 @@ import {
   exceedsInset,
   getAdjustedSizes,
   getComposedPathTarget,
+  getInsetLimits,
   getOffset,
   isFunction,
   isNumber,
@@ -41,6 +42,30 @@ const imageCache = new WeakMap();
 const autoTabIndexCanvases = new WeakSet<CropperCanvas>();
 
 type Radius = [number, number];
+type EdgeRange = [number, number];
+
+/**
+ * Find the allowed lengths along one axis while keeping the resize anchor fixed.
+ * @param {number} anchor The coordinate that stays in place.
+ * @param {number} origin The anchor's position within the selection (0, 0.5 or 1).
+ * @param {Array} start Allowed positions of the left or top edge.
+ * @param {Array} end Allowed positions of the right or bottom edge.
+ * @returns {Array} The minimum and maximum length.
+ */
+function getSizeRange(anchor: number, origin: number, start: EdgeRange, end: EdgeRange): EdgeRange {
+  if (origin === 0) {
+    return [end[0] - anchor, end[1] - anchor];
+  }
+
+  if (origin === 1) {
+    return [anchor - start[1], anchor - start[0]];
+  }
+
+  return [
+    2 * Math.max(anchor - start[1], end[0] - anchor),
+    2 * Math.min(anchor - start[0], end[1] - anchor),
+  ];
+}
 
 /**
  * Converts a px or % length to pixels.
@@ -411,6 +436,29 @@ export default class CropperSelection extends CropperElement {
     super.disconnectedCallback();
   }
 
+  private $getDragBounds(): EdgeRange[] | null {
+    const {
+      parentElement, maxInset, minInset, precise,
+    } = this;
+
+    if (!parentElement || (maxInset === 'auto' && minInset === 'auto')) {
+      return null;
+    }
+
+    const rect = parentElement.getBoundingClientRect();
+    const { maxInsets, minInsets } = getInsetLimits(maxInset, minInset, parentElement, rect);
+
+    // Express each inset as a range of edge coordinates, rounding inward for integer selections.
+    return [0, rect.width, rect.height, 0].map((size, index) => {
+      const min = minInsets[index] ?? -Infinity;
+      const max = maxInsets[index] ?? Infinity;
+      const lower = index === 1 || index === 2 ? size - max : min;
+      const upper = index === 1 || index === 2 ? size - min : max;
+
+      return precise ? [lower, upper] : [Math.ceil(lower), Math.floor(upper)];
+    });
+  }
+
   protected $exceedsInset(x: number, y: number, width: number, height: number): boolean {
     const { parentElement, maxInset, minInset } = this;
 
@@ -741,7 +789,20 @@ export default class CropperSelection extends CropperElement {
           this.dynamic
           || (this.$actionStartTarget && this.contains(this.$actionStartTarget as Node))
         )) {
-          this.$move(moveX, moveY);
+          const bounds = this.$getDragBounds();
+
+          if (bounds) {
+            const [top, right, bottom, left] = bounds;
+            const x = Math.max(left[0], right[0] - width);
+            const y = Math.max(top[0], bottom[0] - height);
+
+            this.$moveTo(
+              Math.max(x, Math.min(this.x + moveX, left[1], right[1] - width)),
+              Math.max(y, Math.min(this.y + moveY, top[1], bottom[1] - height)),
+            );
+          } else {
+            this.$move(moveX, moveY);
+          }
         }
         break;
 
@@ -1132,6 +1193,44 @@ export default class CropperSelection extends CropperElement {
 
     if ($canvas) {
       ($canvas as any).$setAction(action);
+    }
+
+    const start = this.$resizeStart;
+    const bounds = start && this.$getDragBounds();
+
+    if (start && bounds) {
+      const [top, right, bottom, left] = bounds;
+      // Use the final direction in case the handle crossed its opposite edge.
+      const direction = this.resizeAroundCenter ? '' : action.split('-')[0];
+      const getOrigin = (near: string, far: string) => {
+        if (direction.includes(near)) {
+          return 1;
+        }
+
+        return direction.includes(far) ? 0 : 0.5;
+      };
+      const originX = getOrigin('w', 'e');
+      const originY = getOrigin('n', 's');
+      const anchorX = originX === 0.5 ? start.x + start.width / 2 : x + width * originX;
+      const anchorY = originY === 0.5 ? start.y + start.height / 2 : y + height * originY;
+      const [minWidth, maxWidth] = getSizeRange(anchorX, originX, left, right);
+      const [minHeight, maxHeight] = getSizeRange(anchorY, originY, top, bottom);
+
+      if (hasValidAspectRatio) {
+        const min = Math.max(minWidth, minHeight * aspectRatio);
+        const max = Math.min(maxWidth, maxHeight * aspectRatio);
+
+        width = Math.max(min, Math.min(width, max));
+        height = width / aspectRatio;
+      } else {
+        width = Math.max(minWidth, Math.min(width, maxWidth));
+        height = Math.max(minHeight, Math.min(height, maxHeight));
+      }
+
+      // Use the size that $change will round to, so a half-pixel position
+      // and size cannot both round up and move the opposite edge.
+      x = anchorX - (this.precise ? width : Math.round(width)) * originX;
+      y = anchorY - (this.precise ? height : Math.round(height)) * originY;
     }
 
     const previousChangingAroundCenter = this.$changingAroundCenter;

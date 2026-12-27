@@ -386,21 +386,19 @@ export function toInsetValues(
 }
 
 /**
- * Check if the distances to the edges of a container are out of the `maxInset` or `minInset` limits.
- * @param {Array} distances The distances to the top, right, bottom, and left edges.
- * @param {string} maxInset The max inset value.
- * @param {string} minInset The min inset value.
+ * Resolve both inset limits against the same container rectangle.
+ * @param {string} maxInset The maximum inset.
+ * @param {string} minInset The minimum inset.
  * @param {Element} container The container element.
  * @param {DOMRect} containerRect The bounding client rect of the container.
- * @returns {boolean} Returns `true` if any distance is out of the limits, else `false`.
+ * @returns {object} The limits in top, right, bottom, left order.
  */
-export function exceedsInset(
-  distances: number[],
+export function getInsetLimits(
   maxInset: string,
   minInset: string,
   container: Element,
   containerRect: DOMRect,
-): boolean {
+) {
   const resolve = (token: string, horizontal: boolean): number | null => {
     const property = horizontal ? 'left' : 'top';
     const probe = container.ownerDocument.createElement('div');
@@ -426,6 +424,27 @@ export function exceedsInset(
   const { width, height } = containerRect;
   const maxInsets = toInsetValues(maxInset, width, height, resolve);
   const minInsets = toInsetValues(minInset, width, height, resolve);
+
+  return { maxInsets, minInsets };
+}
+
+/**
+ * Check if the distances to the edges of a container are out of the `maxInset` or `minInset` limits.
+ * @param {Array} distances The distances to the top, right, bottom, and left edges.
+ * @param {string} maxInset The max inset value.
+ * @param {string} minInset The min inset value.
+ * @param {Element} container The container element.
+ * @param {DOMRect} containerRect The bounding client rect of the container.
+ * @returns {boolean} Returns `true` if any distance is out of the limits, else `false`.
+ */
+export function exceedsInset(
+  distances: number[],
+  maxInset: string,
+  minInset: string,
+  container: Element,
+  containerRect: DOMRect,
+): boolean {
+  const { maxInsets, minInsets } = getInsetLimits(maxInset, minInset, container, containerRect);
   // Tolerates floating-point errors from the transformed rects.
   const tolerance = 0.001;
 
