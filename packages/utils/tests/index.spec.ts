@@ -424,6 +424,10 @@ describe('Utilities', () => {
   });
 
   describe('getOffset', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
     it('should get the offset base on the document', () => {
       const element = document.createElement('div');
 
@@ -433,6 +437,74 @@ describe('Utilities', () => {
 
       expect(offset.left).toBe(0);
       expect(offset.top).toBe(0);
+    });
+
+    it.each([
+      [100, 200, 0, 0, 8, 17],
+      [0, 0, 150, 450, 158, 467],
+      [100, 200, 150, 450, 158, 467],
+      [100, 200, 100, 200, 108, 217],
+    ])(
+      'should use iframe scroll offsets with parent (%i, %i) and frame (%i, %i)',
+      (parentX, parentY, frameX, frameY, expectedLeft, expectedTop) => {
+        const iframe = document.createElement('iframe');
+
+        document.body.appendChild(iframe);
+
+        try {
+          const frameWindow = iframe.contentWindow as Window;
+          const frameDocument = iframe.contentDocument as Document;
+          const element = frameDocument.body;
+
+          jest.replaceProperty(window, 'pageXOffset', parentX);
+          jest.replaceProperty(window, 'pageYOffset', parentY);
+          jest.replaceProperty(frameWindow, 'pageXOffset', frameX);
+          jest.replaceProperty(frameWindow, 'pageYOffset', frameY);
+          jest.spyOn(element, 'getBoundingClientRect').mockReturnValue({
+            x: 10,
+            y: 20,
+            left: 10,
+            top: 20,
+            right: 110,
+            bottom: 120,
+            width: 100,
+            height: 100,
+            toJSON: () => ({}),
+          });
+          jest.spyOn(frameDocument.documentElement, 'clientLeft', 'get').mockReturnValue(2);
+          jest.spyOn(frameDocument.documentElement, 'clientTop', 'get').mockReturnValue(3);
+
+          expect(getOffset(element)).toEqual({
+            left: expectedLeft,
+            top: expectedTop,
+          });
+        } finally {
+          iframe.remove();
+        }
+      },
+    );
+
+    it('should retain the current document scroll offsets', () => {
+      jest.replaceProperty(window, 'pageXOffset', 100);
+      jest.replaceProperty(window, 'pageYOffset', 200);
+
+      expect(getOffset(document.body)).toEqual({
+        left: 100,
+        top: 200,
+      });
+    });
+
+    it('should retain the window fallback for a document without a view', () => {
+      const ownerDocument = document.implementation.createHTMLDocument();
+
+      jest.replaceProperty(window, 'pageXOffset', 100);
+      jest.replaceProperty(window, 'pageYOffset', 200);
+
+      expect(ownerDocument.defaultView).toBeNull();
+      expect(getOffset(ownerDocument.body)).toEqual({
+        left: 100,
+        top: 200,
+      });
     });
   });
 

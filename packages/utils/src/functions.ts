@@ -262,12 +262,13 @@ export function getOffset(element: Element): {
   left: number;
   top: number;
 } {
-  const { documentElement } = element.ownerDocument;
+  const { defaultView, documentElement } = element.ownerDocument;
+  const view = defaultView || WINDOW;
   const box = element.getBoundingClientRect();
 
   return {
-    left: box.left + (WINDOW.pageXOffset - documentElement.clientLeft),
-    top: box.top + (WINDOW.pageYOffset - documentElement.clientTop),
+    left: box.left + (view.pageXOffset - documentElement.clientLeft),
+    top: box.top + (view.pageYOffset - documentElement.clientTop),
   };
 }
 
