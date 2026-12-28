@@ -81,7 +81,7 @@ export default class CropperElement extends HTMLElement {
         break;
 
       case 'number':
-        newPropertyValue = Number(newValue);
+        newPropertyValue = newValue ? Number(newValue) : NaN;
         break;
 
       case 'string':
