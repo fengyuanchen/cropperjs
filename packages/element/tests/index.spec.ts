@@ -139,5 +139,27 @@ describe('CropperElement', () => {
       expect(element.getAttribute('number')).toBe('1');
       expect(element.getAttribute('boolean')).toBe('');
     });
+
+    it('should keep a numeric property as `NaN` when its attribute is removed', () => {
+      const element = new MyCropperElement();
+
+      document.body.appendChild(element);
+      element.setAttribute('number', '1');
+      expect(element.number).toBe(1);
+      element.removeAttribute('number');
+      expect(element.number).toBeNaN();
+      expect(element.hasAttribute('number')).toBe(false);
+    });
+
+    it('should keep a numeric property as `NaN` when set to `NaN`', () => {
+      const element = new MyCropperElement();
+
+      document.body.appendChild(element);
+      element.number = 1;
+      expect(element.getAttribute('number')).toBe('1');
+      element.number = NaN;
+      expect(element.number).toBeNaN();
+      expect(element.hasAttribute('number')).toBe(false);
+    });
   });
 });
