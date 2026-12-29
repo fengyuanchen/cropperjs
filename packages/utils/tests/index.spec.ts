@@ -516,6 +516,19 @@ describe('Utilities', () => {
       expect(toAngleInRadian('200grad')).toBe(Math.PI);
       expect(toAngleInRadian('0.5turn')).toBe(Math.PI);
     });
+
+    it('should be `0` for a value with an unknown or trailing unit.', () => {
+      expect(toAngleInRadian('180degrees')).toBe(0);
+      expect(toAngleInRadian('3.14radians')).toBe(0);
+      expect(toAngleInRadian('0.5turns')).toBe(0);
+      expect(toAngleInRadian('180foo')).toBe(0);
+      expect(toAngleInRadian('180 deg')).toBe(0);
+    });
+
+    it('should accept surrounding whitespace and uppercase units.', () => {
+      expect(toAngleInRadian(' 180DEG ')).toBe(Math.PI);
+      expect(toAngleInRadian('-0.5turn')).toBe(-Math.PI);
+    });
   });
 
   describe('splitInsetValue', () => {
