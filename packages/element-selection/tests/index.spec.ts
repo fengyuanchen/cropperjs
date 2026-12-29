@@ -357,6 +357,49 @@ describe('CropperSelection', () => {
         document.body.removeChild(canvas);
       });
 
+      it('should stop listening to the keyboard while disconnected', async () => {
+        const canvas = new CropperCanvas();
+        const createSelection = () => {
+          const selection = new CropperSelection();
+
+          selection.keyboard = true;
+          selection.movable = true;
+          selection.x = 10;
+          selection.width = 100;
+          selection.height = 50;
+          return selection;
+        };
+        const oldSelection = createSelection();
+        const newSelection = createSelection();
+        const nextTick = () => new Promise((resolve) => {
+          setTimeout(resolve);
+        });
+        const pressArrowRight = () => {
+          canvas.focus();
+          document.dispatchEvent(new KeyboardEvent(EVENT_KEYDOWN, {
+            key: 'ArrowRight',
+            cancelable: true,
+          }));
+        };
+
+        canvas.appendChild(oldSelection);
+        document.body.appendChild(canvas);
+        await nextTick();
+        canvas.replaceChild(newSelection, oldSelection);
+        await nextTick();
+        pressArrowRight();
+        expect(oldSelection.x).toBe(10);
+        expect(newSelection.x).toBe(11);
+
+        // Listens again after it is put back
+        canvas.replaceChild(oldSelection, newSelection);
+        await nextTick();
+        pressArrowRight();
+        expect(oldSelection.x).toBe(11);
+        expect(newSelection.x).toBe(11);
+        document.body.removeChild(canvas);
+      });
+
       it('should not remove the selection with Delete when multiple is disabled', async () => {
         const { canvas, selection } = await createKeyboardSelection();
 
