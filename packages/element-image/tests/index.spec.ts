@@ -1,4 +1,10 @@
-import { ACTION_SCALE, EVENT_CHANGE, EVENT_TRANSFORM } from '@cropper/utils';
+import {
+  ACTION_SCALE,
+  ACTION_TRANSFORM,
+  EVENT_ACTION,
+  EVENT_CHANGE,
+  EVENT_TRANSFORM,
+} from '@cropper/utils';
 import CropperCanvas from '@cropper/element-canvas';
 import CropperImage from '../src';
 
@@ -230,6 +236,37 @@ describe('CropperImage', () => {
         });
 
         expect(zoom).toHaveBeenCalledWith(0.1, 20, 30);
+      });
+    });
+
+    describe('$handleAction with a combined rotation and scale', () => {
+      it('should keep the point between the fingers in place', () => {
+        const canvas = new CropperCanvas();
+        const element = new CropperImage();
+
+        element.rotatable = true;
+        element.scalable = true;
+        element.getBoundingClientRect = () => ({
+          x: 0, y: 0, width: 100, height: 100,
+        }) as DOMRect;
+        canvas.appendChild(element);
+        document.body.appendChild(canvas);
+        canvas.dispatchEvent(new CustomEvent(EVENT_ACTION, {
+          detail: {
+            action: ACTION_TRANSFORM,
+            rotate: Math.PI / 2,
+            scale: 1,
+            relatedEvent: new MouseEvent('pointermove', { clientX: 0, clientY: 0 }),
+          },
+        }));
+
+        // The point is relative to the center of the image, the transform origin
+        const [a, b, c, d, e, f] = element.$getTransform();
+        const [x, y] = [-50, -50];
+
+        expect(a * x + c * y + e).toBeCloseTo(x);
+        expect(b * x + d * y + f).toBeCloseTo(y);
+        document.body.removeChild(canvas);
       });
     });
 

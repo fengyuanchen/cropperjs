@@ -509,8 +509,8 @@ export default class CropperImage extends CropperElement {
                 skewY,
                 skewX,
                 scaleY,
-                translateX * (1 - scaleX) + translateY * skewX,
-                translateY * (1 - scaleY) + translateX * skewY,
+                translateX * (1 - scaleX) - translateY * skewX,
+                translateY * (1 - scaleY) - translateX * skewY,
               );
             } else {
               /**
