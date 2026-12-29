@@ -1324,6 +1324,17 @@ describe('CropperSelection', () => {
         expect(listener).toHaveBeenCalled();
       });
 
+      it('should stay hidden when the change is prevented', () => {
+        const element = new CropperSelection();
+
+        element.addEventListener('change', (event: Event) => event.preventDefault(), { once: true });
+        element.hidden = true;
+        element.$change(1, 2, 3, 4);
+        expect(element.hidden).toBe(true);
+        element.$change(1, 2, 3, 4);
+        expect(element.hidden).toBe(false);
+      });
+
       it('should clear and restore the selection', () => {
         const element = new CropperSelection();
 

@@ -1269,9 +1269,10 @@ export default class CropperSelection extends CropperElement {
       return this;
     }
 
-    if (this.hidden) {
-      this.hidden = false;
-    }
+    const { hidden } = this;
+
+    // Listeners such as the shade expect a visible selection
+    this.hidden = false;
 
     if (this.$emit(EVENT_CHANGE, {
       x,
@@ -1279,6 +1280,7 @@ export default class CropperSelection extends CropperElement {
       width,
       height,
     }) === false) {
+      this.hidden = hidden;
       return this;
     }
 
