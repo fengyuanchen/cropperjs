@@ -87,9 +87,35 @@ export default class CropperViewer extends CropperElement {
     ]);
   }
 
+  protected $propertyChangedCallback(name: string, oldValue: unknown, newValue: unknown): void {
+    if (Object.is(newValue, oldValue)) {
+      return;
+    }
+
+    super.$propertyChangedCallback(name, oldValue, newValue);
+
+    // The initial value is handled by `connectedCallback`
+    if (name === 'selection' && oldValue !== undefined) {
+      this.$nextTick(() => {
+        if (this.isConnected) {
+          this.$unbind();
+          this.$bind();
+        }
+      });
+    }
+  }
+
   protected connectedCallback(): void {
     super.connectedCallback();
+    this.$bind();
+  }
 
+  protected disconnectedCallback(): void {
+    this.$unbind();
+    super.disconnectedCallback();
+  }
+
+  protected $bind(): void {
     let $selection: CropperSelection | null = null;
 
     if (this.selection) {
@@ -127,7 +153,7 @@ export default class CropperViewer extends CropperElement {
     }
   }
 
-  protected disconnectedCallback(): void {
+  protected $unbind(): void {
     const { $image, $selection, $sourceImage } = this;
 
     if ($selection && this.$onSelectionChange) {
@@ -150,8 +176,6 @@ export default class CropperViewer extends CropperElement {
     if ($image && shadow?.contains($image)) {
       shadow.removeChild($image);
     }
-
-    super.disconnectedCallback();
   }
 
   protected $handleSelectionChange(event: Event): void {

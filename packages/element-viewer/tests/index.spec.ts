@@ -61,6 +61,43 @@ describe('CropperViewer', () => {
   });
 
   describe('lifecycle', () => {
+    it('should follow the selection when the selector changes after connecting', async () => {
+      const canvas = new CropperCanvas();
+      const viewer = new CropperViewer();
+      const [first, second] = ['first', 'second'].map((id) => {
+        const selection = new CropperSelection();
+
+        selection.id = id;
+        selection.multiple = true;
+        selection.width = 100;
+        selection.height = 80;
+        canvas.appendChild(selection);
+        return selection;
+      });
+      const nextTick = () => new Promise((resolve) => {
+        setTimeout(resolve);
+      });
+
+      Object.defineProperty(viewer, 'clientWidth', { configurable: true, value: 200 });
+      document.body.appendChild(canvas);
+      document.body.appendChild(viewer);
+      viewer.setAttribute('selection', '#first');
+      await nextTick();
+      expect(viewer.style.height).toBe('160px');
+      first.$change(0, 0, 100, 50);
+      expect(viewer.style.height).toBe('100px');
+
+      viewer.selection = '#second';
+      await nextTick();
+      expect(viewer.style.height).toBe('160px');
+      first.$change(0, 0, 100, 60);
+      expect(viewer.style.height).toBe('160px');
+      second.$change(0, 0, 100, 40);
+      expect(viewer.style.height).toBe('80px');
+      document.body.removeChild(viewer);
+      document.body.removeChild(canvas);
+    });
+
     it('should render from the closest selection and clean up listeners', () => {
       const canvas = new CropperCanvas();
       const image = new CropperImage();
