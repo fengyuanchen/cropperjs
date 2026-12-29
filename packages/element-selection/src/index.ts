@@ -405,6 +405,11 @@ export default class CropperSelection extends CropperElement {
         this.$onCanvasAction = null;
       }
 
+      if (this.$onDocumentKeyDown) {
+        off(this.ownerDocument, EVENT_KEYDOWN, this.$onDocumentKeyDown);
+        this.$onDocumentKeyDown = null;
+      }
+
       this.$updateCanvasTabIndex();
     }
 
