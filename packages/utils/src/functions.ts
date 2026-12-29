@@ -272,7 +272,7 @@ export function getOffset(element: Element): {
   };
 }
 
-const REGEXP_ANGLE_UNIT = /deg|g?rad|turn$/i;
+const REGEXP_ANGLE = /^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(deg|grad|rad|turn)?\s*$/i;
 
 /**
  * Convert an angle to a radian number.
@@ -281,10 +281,20 @@ const REGEXP_ANGLE_UNIT = /deg|g?rad|turn$/i;
  * @returns {number} Returns the radian number.
  */
 export function toAngleInRadian(angle: number | string): number {
-  const value = parseFloat(angle as string) || 0;
+  if (typeof angle === 'number') {
+    return angle || 0;
+  }
+
+  const match = String(angle).match(REGEXP_ANGLE);
+
+  if (!match) {
+    return 0;
+  }
+
+  const value = parseFloat(match[1]) || 0;
 
   if (value !== 0) {
-    const [unit = 'rad'] = String(angle).match(REGEXP_ANGLE_UNIT) || [];
+    const unit = match[2] || 'rad';
 
     switch (unit.toLowerCase()) {
       case 'deg':
