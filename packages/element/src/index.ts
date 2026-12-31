@@ -178,6 +178,11 @@ export default class CropperElement extends HTMLElement {
       });
     });
 
+    // The shadow root and its content stay when the element is removed
+    if (shadowRoots.has(this)) {
+      return;
+    }
+
     const shadow = this.shadowRoot || this.attachShadow({
       mode: this.shadowRootMode || DEFAULT_SHADOW_ROOT_MODE,
     });
@@ -203,14 +208,9 @@ export default class CropperElement extends HTMLElement {
     }
   }
 
+  // eslint-disable-next-line class-methods-use-this
   protected disconnectedCallback(): void {
-    if (styleSheets.has(this)) {
-      styleSheets.delete(this);
-    }
-
-    if (shadowRoots.has(this)) {
-      shadowRoots.delete(this);
-    }
+    // Subclasses call this one
   }
 
   // eslint-disable-next-line class-methods-use-this
