@@ -136,6 +136,9 @@ export class Cropper {
 
       if (element.parentElement) {
         element.style.display = 'none';
+      }
+
+      if (element.parentElement === container) {
         container.insertBefore(documentFragment, element.nextSibling);
       } else {
         container.appendChild(documentFragment);
