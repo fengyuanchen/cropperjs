@@ -98,6 +98,46 @@ describe('CropperElement', () => {
     });
   });
 
+  describe('lifecycle', () => {
+    it('should support re-attaching with closed shadow root', () => {
+      const element = new CropperElement();
+
+      element.setAttribute('shadow-root-mode', 'closed');
+      document.body.appendChild(element);
+
+      const shadowRoot = element.$getShadowRoot();
+
+      document.body.removeChild(element);
+      expect(() => {
+        document.body.appendChild(element);
+      }).not.toThrow();
+      expect(element.$getShadowRoot()).toBe(shadowRoot);
+      expect(shadowRoot.querySelectorAll('style')).toHaveLength(1);
+      expect(shadowRoot.querySelectorAll('slot')).toHaveLength(1);
+      document.body.removeChild(element);
+    });
+
+    it('should not duplicate shadow content or leave stale theme-color on re-attachment', () => {
+      const element = new CropperElement();
+
+      element.setAttribute('theme-color', 'red');
+      (element as any).$template = '<span class="content"></span>';
+      document.body.appendChild(element);
+      document.body.removeChild(element);
+      document.body.appendChild(element);
+      element.removeAttribute('theme-color');
+
+      const shadowRoot = element.$getShadowRoot();
+      const styles = shadowRoot.querySelectorAll('style');
+
+      expect(styles).toHaveLength(1);
+      expect(styles[0].textContent).not.toContain('--theme-color');
+      expect(shadowRoot.querySelectorAll('.content')).toHaveLength(1);
+      expect(shadowRoot.querySelectorAll('slot')).toHaveLength(1);
+      document.body.removeChild(element);
+    });
+  });
+
   describe('extends', () => {
     class MyCropperElement extends CropperElement {
       string = '';
