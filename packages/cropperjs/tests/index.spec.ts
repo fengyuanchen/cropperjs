@@ -73,6 +73,65 @@ describe('Cropper', () => {
         expect(cropper.options.container).toBe(container);
         expect(cropper.container).toBe(container);
       });
+
+      it('should append to a separate container when the image has a next sibling', () => {
+        const source = document.createElement('div');
+        const target = document.createElement('div');
+        const image = new Image();
+        const sibling = document.createTextNode('\n');
+
+        source.appendChild(image);
+        source.appendChild(sibling);
+        document.body.appendChild(source);
+        document.body.appendChild(target);
+
+        const cropper = new Cropper(image, {
+          container: target,
+        });
+
+        expect(image.style.display).toBe('none');
+        expect(target.contains(cropper.getCropperCanvas())).toBe(true);
+        document.body.removeChild(source);
+        document.body.removeChild(target);
+      });
+
+      it('should insert after the image in its parent and append to a separate container selector', () => {
+        const source = document.createElement('div');
+        const target = document.createElement('div');
+        const image = new Image();
+        const sibling = document.createElement('span');
+
+        target.id = 'target';
+        source.appendChild(image);
+        source.appendChild(sibling);
+        document.body.appendChild(source);
+        document.body.appendChild(target);
+
+        const parentCropper = new Cropper(image);
+        const parentCanvas = parentCropper.getCropperCanvas();
+
+        expect(image.nextSibling).toBe(parentCanvas);
+        expect(parentCanvas?.nextSibling).toBe(sibling);
+        parentCropper.destroy();
+
+        const explicitParentCropper = new Cropper(image, {
+          container: source,
+        });
+        const explicitParentCanvas = explicitParentCropper.getCropperCanvas();
+
+        expect(image.nextSibling).toBe(explicitParentCanvas);
+        expect(explicitParentCanvas?.nextSibling).toBe(sibling);
+        explicitParentCropper.destroy();
+
+        const separateCropper = new Cropper(image, {
+          container: '#target',
+        });
+
+        expect(image.style.display).toBe('none');
+        expect(target.contains(separateCropper.getCropperCanvas())).toBe(true);
+        document.body.removeChild(source);
+        document.body.removeChild(target);
+      });
     });
 
     describe('template', () => {
